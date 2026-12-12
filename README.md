@@ -6,7 +6,11 @@
 
 本地命令行工具：没有服务端、没有数据库，除调用模型翻译那一步外不联网。
 
+[试跑样例](#快速开始) · [配置翻译模型](#配置翻译模型) · [解读质检报告](#质检)
+
 ![原文与译文对比](docs/compare.png)
+
+上图为已有翻译示例。下面的离线试跑会保留英文原文，便于直接对比图表、公式与段落位置。
 
 ---
 
@@ -19,19 +23,15 @@
 
 ## 快速开始
 
-```bash
-pipx install .            # 或 pip install -e .
-papertrans doctor         # 检查 PyMuPDF / Chromium / 中文字体
-
-papertrans run paper.pdf -o build/paper
-# → build/paper/paper.zh.pdf  +  report.json
-```
-
-只想先看抽取对不对，不浪费模型调用：
+先在仓库根目录用[单页样本](samples/toy-paper.pdf)检查浏览器、字体和排版。建议使用独立 Python 虚拟环境。
 
 ```bash
-papertrans run paper.pdf -o build/paper --provider none
+python -m pip install -e .
+papertrans doctor
+papertrans run samples/toy-paper.pdf -o build/demo --provider none --output build/demo/out.pdf
 ```
+
+打开 `build/demo/out.pdf`，再查看 `build/demo/report.json`。默认的 `none` 模式只做原文回填，覆盖率描述的是内容保留情况。生成中文 PDF 请配置下方的 `openai` 模式。批量翻译时只补译缺失或无效的条目，打印先写临时文件，通过文件检查后才替换目标 PDF。
 
 如浏览器命令行没有输出，可将 `PAPERTRANS_BROWSER` 指向可用的 Chromium 或 `chrome-headless-shell`。未设置此变量时，命令行启动失败或没有输出会尝试 Playwright。需要备用渲染时，先在同一环境运行 `python -m pip install playwright` 和 `python -m playwright install chromium`。
 
