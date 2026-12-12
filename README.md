@@ -33,6 +33,8 @@ papertrans run paper.pdf -o build/paper
 papertrans run paper.pdf -o build/paper --provider none
 ```
 
+如浏览器命令行没有输出，可将 `PAPERTRANS_BROWSER` 指向可用的 Chromium 或 `chrome-headless-shell`。未设置此变量时，命令行启动失败或没有输出会尝试 Playwright。需要备用渲染时，先在同一环境运行 `python -m pip install playwright` 和 `python -m playwright install chromium`。
+
 ## 配置翻译模型
 
 `--provider openai` 走 OpenAI 兼容接口（OpenAI / DeepSeek / 通义 / 本地 vLLM、Ollama 的 OpenAI 端点都可以），用环境变量配置：

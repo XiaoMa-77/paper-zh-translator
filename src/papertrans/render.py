@@ -9,6 +9,8 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
+from pathlib import Path
 
 CANDIDATES = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -43,23 +45,68 @@ def _run(args: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
                           errors="ignore", timeout=timeout)
 
 
+def _playwright(url: str, timeout: int, output: Path | None) -> str:
+    try:
+        from playwright.sync_api import Error, sync_playwright
+    except ImportError as exc:
+        raise RuntimeError("请配置 PAPERTRANS_BROWSER 或安装 Playwright 和 Chromium") from exc
+    try:
+        with sync_playwright() as driver:
+            # Edge on Windows can exit successfully without writing --dump-dom.
+            # Its Playwright channel works without a second browser installation.
+            channel = "msedge" if any(Path(p).is_file() for p in CANDIDATES if p.endswith("msedge.exe")) else None
+            browser = driver.chromium.launch(channel=channel, headless=True, timeout=timeout * 1000)
+            try:
+                page = browser.new_page()
+                page.set_default_timeout(timeout * 1000)
+                page.goto(url, wait_until="load")
+                if output is not None:
+                    page.pdf(path=str(output), prefer_css_page_size=True, print_background=True)
+                    return ""
+                return page.content()
+            finally:
+                browser.close()
+    except Error as exc:
+        raise RuntimeError(f"Playwright 渲染失败：{exc}") from exc
+
+
+def _render(html_path: str, timeout: int, output: Path | None = None) -> str:
+    url = Path(html_path).resolve().as_uri()
+    try:
+        args = [find_browser(), "--headless=new", "--disable-gpu"]
+        if output is None:
+            args += ["--virtual-time-budget=10000", "--dump-dom"]
+        else:
+            args += ["--no-pdf-header-footer", f"--print-to-pdf={output}"]
+        result = _run([*args, url], timeout=timeout)
+        if output is None and result.stdout.strip():
+            return result.stdout
+        if output is not None and output.is_file() and output.stat().st_size:
+            return ""
+        raise RuntimeError(f"浏览器没有生成输出（退出码 {result.returncode}）{result.stderr[:400]}")
+    except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+        if os.environ.get("PAPERTRANS_BROWSER"):
+            raise RuntimeError(str(exc)) from exc
+        try:
+            return _playwright(url, timeout, output)
+        except RuntimeError as fallback:
+            raise RuntimeError(f"{exc}；备用渲染失败：{fallback}") from fallback
+
+
 def print_pdf(html_path: str, pdf_path: str, timeout: int = 180) -> str:
-    exe = find_browser()
-    url = "file:///" + os.path.abspath(html_path).replace("\\", "/")
-    args = [exe, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-            f"--print-to-pdf={os.path.abspath(pdf_path)}", url]
-    r = _run(args, timeout=timeout)
-    if not os.path.exists(pdf_path):
-        raise RuntimeError(f"打印失败：{r.stderr[:400]}")
+    target = Path(pdf_path).absolute()
+    with tempfile.TemporaryDirectory(dir=target.parent) as directory:
+        temporary = Path(directory) / "print.pdf"
+        _render(html_path, timeout, temporary)
+        with temporary.open("rb") as stream:
+            if stream.read(5) != b"%PDF-":
+                raise RuntimeError("打印失败：输出不是 PDF")
+        temporary.replace(target)
     return pdf_path
 
 
 def dump_dom(html_path: str, timeout: int = 120) -> str:
-    exe = find_browser()
-    url = "file:///" + os.path.abspath(html_path).replace("\\", "/")
-    r = _run([exe, "--headless=new", "--disable-gpu", "--virtual-time-budget=10000",
-              "--dump-dom", url], timeout=timeout)
-    return r.stdout
+    return _render(html_path, timeout)
 
 
 def is_full_width(block_html: str) -> bool:

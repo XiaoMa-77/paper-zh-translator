@@ -97,7 +97,21 @@ class OpenAIProvider(Provider):
             parsed = json.loads(m.group(0))
         except json.JSONDecodeError as exc:
             raise RuntimeError(f"模型返回的 JSON 解析失败（{exc}）：{m.group(0)[:200]}") from None
-        return {str(x["id"]): str(x["zh"]) for x in parsed.get("translations", [])}
+        rows = parsed.get("translations") if isinstance(parsed, dict) else None
+        if not isinstance(rows, list):
+            return {}
+        requested = {key for key, _ in items}
+        result = {}
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            key = str(row.get("id", ""))
+            value = row.get("zh")
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                value = str(value)
+            if key in requested and isinstance(value, str) and value.strip():
+                result[key] = value
+        return result
 
 
 PROVIDERS = {"none": NoneProvider, "openai": OpenAIProvider}
@@ -109,14 +123,16 @@ def get_provider(name: str, **kw) -> Provider:
     return PROVIDERS[name](**kw)
 
 
+def _translatable(block: Block) -> bool:
+    return block.kind in {"title", "abstract", "heading1", "heading2", "body", "caption", "table"} and bool(block.text.strip())
+
+
 def segment(blocks: list[Block], limit: int = 1500) -> list[list[Block]]:
     chunks: list[list[Block]] = []
     cur: list[Block] = []
     size = 0
     for b in blocks:
-        if b.kind not in {"title", "abstract", "heading1", "heading2", "body", "caption", "table"}:
-            continue
-        if not b.text.strip():
+        if not _translatable(b):
             continue
         if size + len(b.text) > limit and cur:
             chunks.append(cur)
@@ -135,20 +151,19 @@ def translate_doc(doc: Doc, provider: Provider, glossary: dict[str, str] | None 
     doc.meta["provider"] = provider.name
     if hasattr(provider, "model"):
         doc.meta["model"] = provider.model
-    targets = [b for b in doc.blocks
-               if b.kind in {"title", "abstract", "heading1", "heading2", "body", "caption", "table"}
-               and b.text.strip()]
+    targets = [b for b in doc.blocks if _translatable(b)]
     for _round in range(retries + 1):
-        todo = [b for b in targets if not b.zh]
+        todo = [b for b in targets if not (b.zh or "").strip()]
         if not todo:
             break
         for chunk in segment(todo, limit):
             items = [(b.id, b.text) for b in chunk]
             got = provider.translate(items, glossary, style)
             for b in chunk:
-                b.zh = got.get(b.id, "") or b.zh
-    done = sum(1 for b in targets if b.zh)
-    missing = [b.id for b in targets if not b.zh]
+                value = got.get(b.id)
+                b.zh = value if isinstance(value, str) and value.strip() else ""
+    missing = [b.id for b in targets if not (b.zh or "").strip()]
+    done = len(targets) - len(missing)
     hit = 0
     total = 0
     for v in glossary.values():
