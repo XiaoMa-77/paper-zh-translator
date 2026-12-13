@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "papertrans: Layout-Preserving Academic PDF Translator (English to Chinese)"
+message: "If you use papertrans in your research workflow, please cite it using the metadata below."
+type: software
+authors:
+  - alias: XiaoMa-77
+    family-names: Xiaoma
+repository-code: "https://github.com/XiaoMa-77/paper-zh-translator"
+url: "https://github.com/XiaoMa-77/paper-zh-translator"
+license: MIT
+version: "0.3.2"
+date-released: "2026-12-13"
+keywords:
+  - pdf-translation
+  - academic-papers
+  - document-layout
+  - pymupdf
+  - mcp

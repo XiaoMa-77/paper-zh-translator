@@ -1,12 +1,15 @@
 # papertrans
 
 [![CI](https://github.com/XiaoMa-77/paper-zh-translator/actions/workflows/ci.yml/badge.svg)](https://github.com/XiaoMa-77/paper-zh-translator/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/XiaoMa-77/paper-zh-translator)](https://github.com/XiaoMa-77/paper-zh-translator/releases)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 把英文论文 PDF 翻成中文 PDF，**保留原文的双栏版式、图表位置与编号**。
 
 本地命令行工具：没有服务端、没有数据库，除调用模型翻译那一步外不联网。
 
-[试跑样例](#快速开始) · [配置翻译模型](#配置翻译模型) · [解读质检报告](#质检)
+[中文](README.md) · [English](README_EN.md) · [试跑样例](#快速开始) · [配置翻译模型](#配置翻译模型) · [解读质检报告](#质检)
 
 ![原文与译文对比](docs/compare.png)
 
