@@ -1,4 +1,4 @@
-# papertrans (`paper-zh-translator`)
+# papertrans
 
 [![CI](https://github.com/XiaoMa-77/paper-zh-translator/actions/workflows/ci.yml/badge.svg)](https://github.com/XiaoMa-77/paper-zh-translator/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/XiaoMa-77/paper-zh-translator)](https://github.com/XiaoMa-77/paper-zh-translator/releases)
